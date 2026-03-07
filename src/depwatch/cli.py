@@ -14,7 +14,7 @@ from depwatch.cache import Cache
 from depwatch.formatters import format_csv, format_json, format_rich
 from depwatch.models import HealthStatus
 from depwatch.parsers import detect_and_parse
-from depwatch.scorer import _SEVERITY_RANK, score_dependency
+from depwatch.scorer import score_dependency, severity_rank
 from depwatch.sources.osv import fetch_vulnerabilities
 from depwatch.sources.pypi import fetch_pypi_info
 
@@ -24,6 +24,8 @@ app = typer.Typer(
     add_completion=False,
 )
 console = Console()
+
+_VALID_FORMATS = ("rich", "json", "csv")
 
 
 def version_callback(value: bool) -> None:
@@ -39,7 +41,7 @@ def main(
         help="Path to project dir or dependency file",
         exists=True,
     ),
-    format: str = typer.Option("rich", help="Output format: rich, json, csv"),
+    output_format: str = typer.Option("rich", "--format", help="Output format: rich, json, csv"),
     threshold: int = typer.Option(365, help="Staleness threshold in days"),
     severity: str = typer.Option(
         "all", help="Minimum severity to report: all, stale, at-risk, critical"
@@ -53,6 +55,22 @@ def main(
 ) -> None:
     """Analyze dependencies for staleness, abandonment, and vulnerabilities."""
     target = path or Path(".")
+
+    # Validate options
+    if output_format not in _VALID_FORMATS:
+        console.print(
+            f"[red]Error:[/red] Invalid format '{output_format}'. "
+            f"Choose from: {', '.join(_VALID_FORMATS)}"
+        )
+        raise typer.Exit(1)
+
+    severity_map = {"all": 0, "stale": 1, "at-risk": 2, "critical": 3}
+    if severity not in severity_map:
+        console.print(
+            f"[red]Error:[/red] Invalid severity '{severity}'. "
+            f"Choose from: {', '.join(severity_map)}"
+        )
+        raise typer.Exit(1)
 
     try:
         deps = detect_and_parse(target)
@@ -69,20 +87,13 @@ def main(
     reports = asyncio.run(_analyze(deps, cache, threshold))
 
     # Filter by severity
-    severity_map = {"all": 0, "stale": 1, "at-risk": 2, "critical": 3}
-    if severity not in severity_map:
-        console.print(
-            f"[red]Error:[/red] Invalid severity '{severity}'. "
-            f"Choose from: {', '.join(severity_map)}"
-        )
-        raise typer.Exit(1)
     min_severity = severity_map[severity]
-    reports = [r for r in reports if _SEVERITY_RANK[r.health] >= min_severity]
-    reports.sort(key=lambda r: (-_SEVERITY_RANK[r.health], r.name))
+    reports = [r for r in reports if severity_rank(r.health) >= min_severity]
+    reports.sort(key=lambda r: (-severity_rank(r.health), r.name))
 
-    if format == "json":
+    if output_format == "json":
         format_json(reports)
-    elif format == "csv":
+    elif output_format == "csv":
         format_csv(reports)
     else:
         format_rich(reports, ci_mode=ci)

@@ -2,18 +2,13 @@
 
 from __future__ import annotations
 
-import re
 from datetime import datetime, timezone
 
 import httpx
 
 from depwatch.cache import Cache
 from depwatch.models import PyPIInfo
-
-
-def _normalize(name: str) -> str:
-    """Normalize a package name per PEP 503."""
-    return re.sub(r"[-_.]+", "-", name).lower()
+from depwatch.utils import normalize_package_name
 
 
 async def fetch_pypi_info(
@@ -25,14 +20,14 @@ async def fetch_pypi_info(
 
     Returns None if the package is not found (404).
     """
-    cache_key = _normalize(package)
+    cache_key = normalize_package_name(package)
     if cache is not None:
         cached = cache.get("pypi", cache_key)
         if cached is not None:
             return _parse_pypi_response(cached)
 
     try:
-        response = await client.get(f"https://pypi.org/pypi/{package}/json")
+        response = await client.get(f"https://pypi.org/pypi/{cache_key}/json")
     except httpx.HTTPError:
         return None
     if response.status_code == 404:
@@ -40,7 +35,10 @@ async def fetch_pypi_info(
     if response.status_code >= 400:
         return None
 
-    data = response.json()
+    try:
+        data = response.json()
+    except ValueError:
+        return None
 
     if cache is not None:
         cache.set("pypi", cache_key, data)

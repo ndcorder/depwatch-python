@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 from depwatch.models import Dependency
 from depwatch.parsers.base import BaseParser
-
-_DEP_RE = re.compile(r"^([A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?)\s*(\[.*?\])?\s*(.*)?$")
+from depwatch.utils import DEP_RE
 
 
 class RequirementsParser(BaseParser):
@@ -35,7 +33,7 @@ class RequirementsParser(BaseParser):
             if not line:
                 continue
 
-            match = _DEP_RE.match(line)
+            match = DEP_RE.match(line)
             if not match:
                 continue
 

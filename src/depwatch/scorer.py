@@ -17,6 +17,11 @@ _SEVERITY_ORDER: list[HealthStatus] = [
 _SEVERITY_RANK: dict[HealthStatus, int] = {s: i for i, s in enumerate(_SEVERITY_ORDER)}
 
 
+def severity_rank(status: HealthStatus) -> int:
+    """Return the numeric severity rank for a health status (higher = worse)."""
+    return _SEVERITY_RANK[status]
+
+
 def _escalate(current: HealthStatus, candidate: HealthStatus) -> HealthStatus:
     """Return whichever status is more severe."""
     if _SEVERITY_RANK[candidate] > _SEVERITY_RANK[current]:

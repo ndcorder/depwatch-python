@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 import sys
 from pathlib import Path
 
@@ -16,8 +15,7 @@ else:
 
 from depwatch.models import Dependency
 from depwatch.parsers.base import BaseParser
-
-_DEP_RE = re.compile(r"^([A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?)\s*(\[.*?\])?\s*(.*)?$")
+from depwatch.utils import DEP_RE
 
 
 class PyprojectParser(BaseParser):
@@ -36,7 +34,7 @@ class PyprojectParser(BaseParser):
             if not entry:
                 continue
 
-            match = _DEP_RE.match(entry)
+            match = DEP_RE.match(entry)
             if not match:
                 continue
 

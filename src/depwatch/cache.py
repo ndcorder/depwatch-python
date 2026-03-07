@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
-import json
 import hashlib
+import json
+import os
+import tempfile
 import time
 from pathlib import Path
 
@@ -20,7 +22,7 @@ class Cache:
         self.ttl_seconds = ttl_hours * 3600
 
     def _key_path(self, namespace: str, key: str) -> Path:
-        safe_key = hashlib.sha256(key.encode()).hexdigest()[:16]
+        safe_key = hashlib.sha256(key.encode()).hexdigest()[:32]
         return self.cache_dir / namespace / f"{safe_key}.json"
 
     def get(self, namespace: str, key: str) -> dict | list | None:
@@ -38,10 +40,19 @@ class Cache:
     def set(self, namespace: str, key: str, data: dict | list) -> None:
         path = self._key_path(namespace, key)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(data))
+        # Atomic write: write to temp file then rename
+        fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
+        try:
+            os.write(fd, json.dumps(data).encode())
+            os.close(fd)
+            os.replace(tmp, path)
+        except BaseException:
+            os.close(fd) if not os.get_inheritable(fd) else None
+            Path(tmp).unlink(missing_ok=True)
+            raise
 
     def clear(self) -> None:
         import shutil
 
-        if self.cache_dir.exists():
+        if self.cache_dir.exists() and "depwatch" in self.cache_dir.parts:
             shutil.rmtree(self.cache_dir)

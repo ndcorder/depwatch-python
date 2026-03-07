@@ -2,17 +2,11 @@
 
 from __future__ import annotations
 
-import re
-
 import httpx
 
 from depwatch.cache import Cache
 from depwatch.models import Vulnerability
-
-
-def _normalize(name: str) -> str:
-    """Normalize a package name per PEP 503."""
-    return re.sub(r"[-_.]+", "-", name).lower()
+from depwatch.utils import normalize_package_name
 
 
 async def fetch_vulnerabilities(
@@ -21,7 +15,7 @@ async def fetch_vulnerabilities(
     cache: Cache | None = None,
 ) -> list[Vulnerability]:
     """Fetch known vulnerabilities for a PyPI package from the OSV API."""
-    cache_key = _normalize(package)
+    cache_key = normalize_package_name(package)
     if cache is not None:
         cached = cache.get("osv", cache_key)
         if cached is not None:
@@ -37,7 +31,10 @@ async def fetch_vulnerabilities(
     if response.status_code >= 400:
         return []
 
-    data = response.json()
+    try:
+        data = response.json()
+    except ValueError:
+        return []
 
     if cache is not None:
         cache.set("osv", cache_key, data)
