@@ -9,7 +9,6 @@ import tempfile
 import time
 from pathlib import Path
 
-
 DEFAULT_CACHE_DIR = Path.home() / ".cache" / "depwatch"
 DEFAULT_TTL_HOURS = 24
 

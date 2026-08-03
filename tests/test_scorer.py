@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-
 from depwatch.models import HealthStatus, Vulnerability
 from depwatch.scorer import score_dependency
 

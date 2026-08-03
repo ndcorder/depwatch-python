@@ -7,9 +7,9 @@ from textwrap import dedent
 
 import pytest
 
+from depwatch.parsers.detector import detect_and_parse
 from depwatch.parsers.pyproject import PyprojectParser
 from depwatch.parsers.requirements import RequirementsParser
-from depwatch.parsers.detector import detect_and_parse
 
 
 class TestPyprojectParser:

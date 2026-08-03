@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
-from typing import Optional
+from typing import Annotated
 
 import typer
 from rich.console import Console
@@ -36,22 +36,29 @@ def version_callback(value: bool) -> None:
 
 @app.command()
 def main(
-    path: Optional[Path] = typer.Argument(  # noqa: UP007
-        None,
-        help="Path to project dir or dependency file",
-        exists=True,
-    ),
-    output_format: str = typer.Option("rich", "--format", help="Output format: rich, json, csv"),
-    threshold: int = typer.Option(365, help="Staleness threshold in days"),
-    severity: str = typer.Option(
-        "all", help="Minimum severity to report: all, stale, at-risk, critical"
-    ),
-    no_cache: bool = typer.Option(False, "--no-cache", help="Bypass local cache"),
-    cache_ttl: float = typer.Option(24, "--cache-ttl", help="Cache TTL in hours"),
-    ci: bool = typer.Option(False, "--ci", help="CI mode: no color, exit 1 if critical deps found"),
-    version: Optional[bool] = typer.Option(  # noqa: UP007
-        None, "--version", callback=version_callback, is_eager=True, help="Show version"
-    ),
+    path: Annotated[
+        Path | None,
+        typer.Argument(
+            help="Path to project dir or dependency file",
+            exists=True,
+        ),
+    ] = None,
+    output_format: Annotated[
+        str, typer.Option("--format", help="Output format: rich, json, csv")
+    ] = "rich",
+    threshold: Annotated[int, typer.Option(help="Staleness threshold in days")] = 365,
+    severity: Annotated[
+        str, typer.Option(help="Minimum severity to report: all, stale, at-risk, critical")
+    ] = "all",
+    no_cache: Annotated[bool, typer.Option("--no-cache", help="Bypass local cache")] = False,
+    cache_ttl: Annotated[float, typer.Option("--cache-ttl", help="Cache TTL in hours")] = 24,
+    ci: Annotated[
+        bool, typer.Option("--ci", help="CI mode: no color, exit 1 if critical deps found")
+    ] = False,
+    version: Annotated[
+        bool | None,
+        typer.Option("--version", callback=version_callback, is_eager=True, help="Show version"),
+    ] = None,
 ) -> None:
     """Analyze dependencies for staleness, abandonment, and vulnerabilities."""
     target = path or Path(".")

@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-
 import httpx
 import pytest
 import respx
 
-from depwatch.sources.pypi import fetch_pypi_info
 from depwatch.sources.osv import fetch_vulnerabilities
+from depwatch.sources.pypi import fetch_pypi_info
 
 
 @pytest.fixture

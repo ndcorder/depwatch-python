@@ -5,10 +5,10 @@ from __future__ import annotations
 import json as json_mod
 from datetime import datetime, timezone
 
-from depwatch.models import DependencyReport, HealthStatus
-from depwatch.formatters.json import format_json
 from depwatch.formatters.csv import format_csv
+from depwatch.formatters.json import format_json
 from depwatch.formatters.rich import format_rich
+from depwatch.models import DependencyReport, HealthStatus
 
 
 def _make_reports():
